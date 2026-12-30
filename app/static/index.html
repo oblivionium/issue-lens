@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3f1ec" />
+    <title>QueueLens — Issue triage for maintainers</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17231f;
+        --muted: #65716b;
+        --paper: #f3f1ec;
+        --card: #fffefa;
+        --line: #deded5;
+        --green: #176b50;
+        --green-soft: #e3f1e9;
+        --amber: #956215;
+        --red: #a13d32;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); }
+      .shell { max-width: 1100px; margin: 0 auto; padding: 28px 24px 64px; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 70px; }
+      .brand { display: flex; align-items: center; gap: 11px; font-weight: 760; letter-spacing: -0.04em; font-size: 20px; }
+      .mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: white; background: var(--green); font-size: 14px; }
+      .status { display: flex; gap: 8px; color: var(--muted); font-size: 12px; }
+      .status span { padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: #ffffff80; }
+      .hero { max-width: 720px; margin: 0 auto 38px; text-align: center; }
+      .eyebrow { color: var(--green); font-size: 12px; letter-spacing: .14em; font-weight: 750; text-transform: uppercase; }
+      h1 { margin: 13px 0 12px; font-size: clamp(38px, 6vw, 62px); line-height: .98; letter-spacing: -.06em; }
+      .hero p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.6; }
+      main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); gap: 20px; align-items: start; }
+      .card { padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 35px #17231f08; }
+      .card-heading { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; }
+      .step { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 750; }
+      h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+      label { display: block; margin: 16px 0 7px; color: #34413a; font-size: 12px; font-weight: 720; }
+      input, textarea { display: block; width: 100%; border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 11px 12px; color: var(--ink); font: inherit; font-size: 14px; outline: none; }
+      input:focus, textarea:focus { border-color: #6caa8c; box-shadow: 0 0 0 3px #176b5019; }
+      textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 7px; }
+      button { width: 100%; margin-top: 20px; padding: 12px 16px; border: 0; border-radius: 9px; background: var(--green); color: white; font: inherit; font-size: 14px; font-weight: 720; cursor: pointer; }
+      button:hover { background: #10583f; }
+      button:disabled { opacity: .65; cursor: wait; }
+      .result-empty { min-height: 200px; display: grid; place-items: center; padding: 24px; color: var(--muted); text-align: center; }
+      .result-empty p { max-width: 290px; line-height: 1.55; font-size: 14px; }
+      .result { display: none; }
+      .result-top { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0 0 13px; }
+      .badge { padding: 5px 9px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+      .badge[data-status="possible_duplicate"] { color: var(--amber); background: #f8eed8; }
+      .badge[data-status="insufficient_information"], .badge[data-status="needs_reproduction"] { color: var(--red); background: #f8e9e6; }
+      .confidence { color: var(--muted); font-size: 12px; }
+      .source { color: var(--muted); font-size: 11px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; }
+      .summary { margin: 0 0 20px; line-height: 1.55; font-size: 15px; }
+      .result h3 { margin: 18px 0 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+      .result ul { padding-left: 18px; margin: 6px 0; font-size: 13px; line-height: 1.5; }
+      .result li + li { margin-top: 5px; }
+      .refs { display: grid; gap: 8px; }
+      .refs a { display: block; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--green); text-decoration: none; font-size: 13px; font-weight: 650; }
+      .refs a:hover { border-color: #97b9a5; background: #f8fbf8; }
+      .refs small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.4; }
+      .message { display: none; margin-top: 14px; padding: 11px 12px; border-radius: 9px; background: #f8e9e6; color: var(--red); font-size: 13px; line-height: 1.5; }
+      .footnote { margin: 16px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      @media (max-width: 760px) { header { margin-bottom: 48px; align-items: flex-start; } main { grid-template-columns: 1fr; } .status { flex-direction: column; align-items: flex-end; } }
+      @media (max-width: 480px) { .shell { padding: 20px 14px 40px; } .card { padding: 18px; } .two-col { grid-template-columns: 1fr; gap: 0; } .hero p { font-size: 15px; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand"><span class="mark">Q</span> QueueLens</div>
+        <div class="status" aria-label="Integration status">
+          <span id="nebius-status">Nebius · checking</span>
+          <span id="tavily-status">Tavily · checking</span>
+        </div>
+      </header>
+      <section class="hero">
+        <div class="eyebrow">A calmer issue queue</div>
+        <h1>Give every report<br />a fair first look.</h1>
+        <p>Find similar discussions, spot what’s missing, and hand maintainers a grounded next step.</p>
+      </section>
+      <main>
+        <section class="card">
+          <div class="card-heading"><span class="step">01</span><h2>Bug report</h2></div>
+          <form id="issue-form">
+            <label for="repository_url">Repository URL</label>
+            <input id="repository_url" name="repository_url" type="url" placeholder="https://github.com/org/project" required />
+            <label for="title">Issue title</label>
+            <input id="title" name="title" maxlength="200" placeholder="What went wrong?" required minlength="4" />
+            <label for="report">Report details</label>
+            <textarea id="report" name="report" minlength="20" maxlength="8000" placeholder="Describe the problem in your own words…" required></textarea>
+            <div class="two-col">
+              <div>
+                <label for="version">Project version</label>
+                <input id="version" name="version" maxlength="200" placeholder="e.g. 2.4.1" />
+              </div>
+              <div>
+                <label for="environment">Environment</label>
+                <input id="environment" name="environment" maxlength="1000" placeholder="OS, runtime, dependencies" />
+              </div>
+            </div>
+            <label for="steps_to_reproduce">Steps to reproduce</label>
+            <textarea id="steps_to_reproduce" name="steps_to_reproduce" maxlength="4000" placeholder="What did you try, in order?"></textarea>
+            <div class="two-col">
+              <div>
+                <label for="expected_behavior">Expected behavior</label>
+                <textarea id="expected_behavior" name="expected_behavior" maxlength="2000" placeholder="What did you expect?"></textarea>
+              </div>
+              <div>
+                <label for="actual_behavior">Actual behavior</label>
+                <textarea id="actual_behavior" name="actual_behavior" maxlength="2000" placeholder="What happened instead?"></textarea>
+              </div>
+            </div>
+            <p class="hint">Share enough context to investigate. Don’t include access tokens or private data.</p>
+            <button id="submit-button" type="submit">Review this report</button>
+          </form>
+        </section>
+        <section class="card" aria-live="polite">
+          <div class="card-heading"><span class="step">02</span><h2>Maintainer review</h2></div>
+          <div id="result-empty" class="result-empty"><p>Your triage will appear here with evidence, confidence, and a few practical next steps.</p></div>
+          <div id="message" class="message"></div>
+          <div id="result" class="result">
+            <div class="result-top"><span id="result-status" class="badge"></span><span id="result-confidence" class="confidence"></span><span id="result-source" class="source"></span></div>
+            <p id="result-summary" class="summary"></p>
+            <div id="evidence-block"><h3>What supports this</h3><ul id="evidence-list"></ul></div>
+            <div id="missing-block"><h3>Details to ask for</h3><ul id="missing-list"></ul></div>
+            <div id="steps-block"><h3>Suggested next steps</h3><ul id="steps-list"></ul></div>
+            <div id="references-block"><h3>Public references from Tavily</h3><div id="references-list" class="refs"></div></div>
+            <p class="footnote">A search match is a lead, not proof. A maintainer should verify the report before acting on it.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      const form = document.querySelector("#issue-form");
+      const button = document.querySelector("#submit-button");
+      const result = document.querySelector("#result");
+      const empty = document.querySelector("#result-empty");
+      const message = document.querySelector("#message");
+      const labelForStatus = {
+        possible_duplicate: "Possible duplicate",
+        needs_reproduction: "Needs reproduction details",
+        potentially_actionable: "Potentially actionable",
+        insufficient_information: "Not enough information",
+      };
+
+      function fillList(id, values) {
+        const list = document.querySelector(`#${id}`);
+        list.replaceChildren();
+        for (const value of values || []) {
+          const item = document.createElement("li");
+          item.textContent = value;
+          list.append(item);
+        }
+        document.querySelector(`#${id.replace("-list", "-block")}`).style.display = values?.length ? "" : "none";
+      }
+
+      function showTriage(data) {
+        empty.style.display = "none";
+        message.style.display = "none";
+        result.style.display = "block";
+        const badge = document.querySelector("#result-status");
+        badge.textContent = labelForStatus[data.status] || data.status.replaceAll("_", " ");
+        badge.dataset.status = data.status;
+        document.querySelector("#result-confidence").textContent = `${data.confidence} confidence`;
+        document.querySelector("#result-source").textContent = `Analysis: ${data.analysis_source.replaceAll("_", " ")}`;
+        document.querySelector("#result-summary").textContent = data.summary;
+        fillList("evidence-list", data.evidence);
+        fillList("missing-list", data.missing_information);
+        fillList("steps-list", data.suggested_next_steps);
+        const refs = document.querySelector("#references-list");
+        refs.replaceChildren();
+        for (const reference of data.references || []) {
+          const link = document.createElement("a");
+          link.href = reference.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = reference.title;
+          const snippet = document.createElement("small");
+          snippet.textContent = reference.snippet;
+          link.append(snippet);
+          refs.append(link);
+        }
+        document.querySelector("#references-block").style.display = data.references?.length ? "" : "none";
+      }
+
+      fetch("/api/health").then((response) => response.json()).then((data) => {
+        document.querySelector("#nebius-status").textContent = `Nebius · ${data.integrations.nebius ? "ready" : "waiting for credits"}`;
+        document.querySelector("#tavily-status").textContent = `Tavily · ${data.integrations.tavily}`;
+      }).catch(() => {
+        document.querySelector("#nebius-status").textContent = "Nebius · unavailable";
+        document.querySelector("#tavily-status").textContent = "Tavily · unavailable";
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        message.style.display = "none";
+        result.style.display = "none";
+        empty.style.display = "none";
+        button.disabled = true;
+        button.textContent = "Searching and reviewing…";
+        const payload = Object.fromEntries(new FormData(form).entries());
+        try {
+          const response = await fetch("/api/triage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Triage request failed.");
+          showTriage(data);
+        } catch (error) {
+          message.textContent = error.message;
+          message.style.display = "block";
+        } finally {
+          button.disabled = false;
+          button.textContent = "Review this report";
+        }
+      });
+    </script>
+  </body>
+</html>
