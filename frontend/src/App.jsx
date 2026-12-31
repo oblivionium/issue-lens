@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const EMPTY_FORM = {
   issue_url: "",
@@ -183,14 +183,6 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [integrations, setIntegrations] = useState(null);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data) => setIntegrations(data.integrations))
-      .catch(() => setIntegrations(null));
-  }, []);
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -295,7 +287,6 @@ export default function App() {
 
       <footer className="footer">
         <span>IssueLens</span>
-        {integrations && <span>Inference · {integrations.inference} <i /> Tavily · {integrations.tavily}</span>}
       </footer>
     </div>
   );
