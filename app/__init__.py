@@ -1,1 +1,1 @@
-"""QueueLens application package."""
+"""Legacy FastAPI application package retained during the IssueLens rebuild."""

@@ -202,6 +202,24 @@ def triage_report(report: IssueReport, settings: Settings) -> TriageResult:
             result.evidence.append(search_warning)
         return result
 
+    if settings.cloud_api_key and settings.cloud_model:
+        client = OpenAI(
+            api_key=settings.cloud_api_key,
+            base_url=settings.cloud_base_url,
+            timeout=45.0,
+            max_retries=1,
+        )
+        result = _ask_model(
+            report,
+            references,
+            client=client,
+            model=settings.cloud_model,
+            analysis_source="cloud_model",
+        )
+        if search_warning:
+            result.evidence.append(search_warning)
+        return result
+
     if settings.local_model:
         try:
             client = OpenAI(

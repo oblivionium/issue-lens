@@ -9,7 +9,7 @@ from app.services.triage import TriageServiceError, triage_report
 
 
 app = FastAPI(
-    title="QueueLens",
+    title="IssueLens",
     description="Evidence-led first-pass triage for open-source bug reports.",
     version="0.1.0",
 )
@@ -24,12 +24,16 @@ def index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, object]:
     settings = get_settings()
+    nebius_ready = bool(settings.nebius_api_key and settings.nebius_model)
+    cloud_ready = bool(settings.cloud_api_key and settings.cloud_model)
     return {
         "status": "ok",
         "integrations": {
-            "nebius": bool(settings.nebius_api_key and settings.nebius_model),
+            "nebius": nebius_ready,
+            "cloud": cloud_ready,
+            "cloud_provider": settings.cloud_provider if cloud_ready else None,
             "tavily": "keyed" if settings.tavily_api_key else "keyless",
-            "inference": "nebius" if settings.nebius_api_key and settings.nebius_model else "local-or-rules",
+            "inference": "nebius" if nebius_ready else settings.cloud_provider if cloud_ready else "local-or-rules",
         },
     }
 

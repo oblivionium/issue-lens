@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f3f1ec" />
-    <title>QueueLens — Issue triage for maintainers</title>
+    <title>IssueLens — Evidence-first issue investigation</title>
     <style>
       :root {
         color-scheme: light;
@@ -71,9 +71,10 @@
   <body>
     <div class="shell">
       <header>
-        <div class="brand"><span class="mark">Q</span> QueueLens</div>
+        <div class="brand"><span class="mark">I</span> IssueLens</div>
         <div class="status" aria-label="Integration status">
           <span id="nebius-status">Nebius · checking</span>
+          <span id="cloud-status">Cloud · checking</span>
           <span id="tavily-status">Tavily · checking</span>
         </div>
       </header>
@@ -189,9 +190,13 @@
 
       fetch("/api/health").then((response) => response.json()).then((data) => {
         document.querySelector("#nebius-status").textContent = `Nebius · ${data.integrations.nebius ? "ready" : "waiting for credits"}`;
+        document.querySelector("#cloud-status").textContent = data.integrations.cloud
+          ? `Cloud · ${data.integrations.cloud_provider} ready`
+          : "Cloud · optional";
         document.querySelector("#tavily-status").textContent = `Tavily · ${data.integrations.tavily}`;
       }).catch(() => {
         document.querySelector("#nebius-status").textContent = "Nebius · unavailable";
+        document.querySelector("#cloud-status").textContent = "Cloud · unavailable";
         document.querySelector("#tavily-status").textContent = "Tavily · unavailable";
       });
 

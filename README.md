@@ -1,90 +1,73 @@
-# QueueLens
+---
+title: IssueLens — Evidence-first Issue Investigation Copilot
+sdk: gradio
+app_file: app.py
+suggested_hardware: zero-a10g
+---
 
-QueueLens is a starter app for Hack the New Year 2027, Challenge 3: Open-Source Maintenance. It gives a maintainer a cautious first pass over a bug report by searching public GitHub discussions, highlighting missing reproduction details, and summarizing the available evidence.
+# IssueLens — Evidence-first Issue Investigation Copilot
 
-## What’s here
+Challenge 3 prototype for Hack the New Year 2027. It helps a maintainer assess whether a public bug report contains enough concrete detail to investigate, then compares it with retrieved context. It does not decide that a bug is real, close an issue, apply labels, or run submitted code.
 
-- A small FastAPI app with a browser-based report form.
-- Tavily searches public GitHub results for related issues and discussions. Search works in keyless mode for early development; an API key can be added later for higher limits.
-- A local Ollama model reviews the report alongside those results when available. If Ollama is not running, transparent rules-based triage still works.
-- Nebius Token Factory takes over inference when `NEBIUS_API_KEY` and `NEBIUS_MODEL` are configured.
-- The review includes a confidence label, references, missing information, and suggested next steps.
-- The app does not execute submitted code or automatically label or close issues.
+## What the review separates
 
-## Setup
+- **Reported:** fields and sections explicitly present in the supplied report. The extractor is deterministic and does not fill missing details by guessing.
+- **Retrieved:** issues found by GitHub's public issue search and context from Tavily searches for project documentation, changelogs, and troubleshooting material.
+- **Inferred:** a model's pairwise comparison and a reproducibility readiness assessment. Candidate citations are accepted only when their quoted text appears in the supplied report and retrieved issue body.
 
-Python 3.12 or newer is recommended. The project venv is already present in this workspace.
+The readiness check distinguishes a missing field from a field that is present but too vague. For example, “click Save; it crashes” is not treated as sufficient reproduction detail; the review can ask for the starting state, input, exact error, project version, and environment. These are questions for the reporter, not assumptions about the cause.
+
+## Workflow
+
+1. Paste report fields or provide a public GitHub issue URL. With a URL, the app reads the issue title and original body through GitHub's public REST API and fills fields the user left blank. Comments are not ingested.
+2. A BEE-inspired deterministic extractor checks explicit observed behavior, expected behavior, and reproduction-step sections. It preserves narrative text and marks unstructured or vague details without claiming they were absent.
+3. GitHub's hybrid issue search retrieves same-repository issue candidates. A small deterministic text score only ranks these candidates for review; it never labels one a duplicate.
+4. Tavily searches public documentation, changelogs, and troubleshooting context. If no Tavily key is configured, this context search is skipped and shown as a limitation.
+5. Nebius or the ZeroGPU model compares the report with candidates. A duplicate candidate needs quotes verified against both the submitted report and a fetched issue body. Similar titles or embeddings alone are not enough.
+6. The UI shows missing and vague reproduction details, source links, overlap and differences, confidence, and limitations. The maintainer makes the final decision.
+
+GitHub access is read-only. The app uses only `issues` read endpoints; it does not need or request an issue-write token. URLs from search results are validated before any issue-body fetch. Retrieved text and report text are treated as untrusted data.
+
+## Free GPU hosting: Hugging Face Spaces ZeroGPU
+
+The intended free hosted model path is a Gradio Space on Hugging Face ZeroGPU. The model is `Qwen/Qwen2.5-3B-Instruct`; `@spaces.GPU` wraps only inference while the Gradio app handles intake and retrieval.
+
+ZeroGPU is shared, queued GPU compute, not a dedicated always-on GPU server. Hugging Face currently documents **5 GPU minutes per day for a free account**, resetting 24 hours after first use. Free personal accounts need a verified email and an account older than 30 days, and may host up to two ZeroGPU Spaces. Capacity and queue time are not guaranteed. When inference fails or the quota is exhausted, IssueLens returns a deterministic, low-confidence review and marks the fallback in the response. See the [ZeroGPU guide](https://huggingface.co/docs/hub/en/spaces-zerogpu) for current limits.
+
+To deploy:
+
+1. Create a public Gradio Space on an eligible personal account and choose `ZeroGPU` hardware (`zero-a10g`). The Space code will be public; keep all keys in Space Settings > Secrets.
+2. Add `TAVILY_API_KEY` as a secret. Without it, public docs/changelog retrieval is skipped.
+3. Add `GITHUB_TOKEN` as an optional secret with only public/read access if you need higher GitHub API limits. No write permissions are needed.
+4. Add `MODEL_PROVIDER=zerogpu` as a Space variable. Keep `MODEL_ID=Qwen/Qwen2.5-3B-Instruct` unless you choose a compatible model.
+5. Push the repository to the Space. Its `app.py` launches the Gradio UI and loads the model at startup, as required by ZeroGPU's recommended pattern.
+
+If the account does not meet ZeroGPU eligibility or the daily GPU quota is insufficient, do not present Colab or a notebook tunnel as a stable API host. Local development can continue with the `mock` provider; Nebius becomes the hosted inference provider once hackathon credits are available.
+
+## Nebius integration
+
+Nebius Token Factory is the planned hosted inference backend for the final project. Set `NEBIUS_API_KEY`, `NEBIUS_MODEL`, and optionally `NEBIUS_BASE_URL` in Space Secrets/Variables or a local `.env`. When all required Nebius fields are set, Nebius takes priority over ZeroGPU. Until access is available, the ZeroGPU model or deterministic fallback can support the prototype, and the intended Nebius route is documented here.
+
+## Local development
 
 ```bash
+python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
+python app.py
 ```
 
-Set these values in `.env`:
+The local `.env.example` sets `MODEL_PROVIDER=mock`, so the app works without provider credentials. Set `TAVILY_API_KEY` to enable live context retrieval. `MODEL_PROVIDER=zerogpu` is intended for a ZeroGPU Space, not a local Intel Arc runtime.
 
-- `LOCAL_MODEL`: defaults to `granite4:tiny-h`, served by Ollama at `LOCAL_BASE_URL`.
-- `TAVILY_API_KEY`: optional. Without it, the app uses Tavily’s keyless Search endpoint, which is free and rate-limited.
-- `NEBIUS_API_KEY` and `NEBIUS_MODEL`: optional until Nebius credits are available. When both are set, Nebius handles inference.
-- `LOCAL_BASE_URL`: defaults to `http://127.0.0.1:11434/v1/`. It can point to Ollama or another OpenAI-compatible local server.
-- `NEBIUS_BASE_URL`: defaults to `https://api.tokenfactory.nebius.com/v1/`.
+## Output and limits
 
-To use the local model, install Ollama if needed. Start the service in one terminal:
+`analyze_issue()` accepts `repository_url`, `issue_url`, `title`, `report`, `steps_to_reproduce`, `expected_behavior`, `actual_behavior`, `version`, and `environment`. The Gradio UI calls the same function used by the workflow layer.
 
-```bash
-ollama serve
-```
+The duplicate path is intentionally conservative. GitHub search and Tavily may miss prior work; issue bodies may be inaccessible or rate-limited; model citations may fail verification. A candidate without a fetched issue body cannot be promoted to `possible_duplicate`. “Potentially actionable” means a maintainer has the main report details to attempt reproduction, not that the bug is confirmed.
 
-Then download the model in another terminal:
+The project is a prototype, not a validated classifier. Report-field heuristics can mark unusual but useful reports as vague; maintainers should review those prompts and provide examples to evaluate before automation is considered.
 
-```bash
-ollama pull granite4:tiny-h
-```
+## Research notes
 
-QueueLens can also run without Ollama by using its rules-based first pass. The default Granite 4 Tiny-H model is an Apache 2.0 MoE model with 7B total parameters and 1B active parameters; Ollama lists its Q4 download at about 4.2 GB. A smaller dense option is `qwen3:4b`, listed at about 2.5 GB.
-
-## Intel Arc GPU and remote inference
-
-QueueLens only needs an OpenAI-compatible chat endpoint, so `LOCAL_BASE_URL` can point to an inference server on this machine or through an SSH tunnel.
-
-Intel’s WSL2 checks are `ls -l /dev/dxg` and `clinfo -l`; the first should show the WSL GPU device and the second should list an Intel GPU. In the current workspace, `/dev/dxg` is absent and `clinfo` lists no device, so this WSL session cannot use the GPU yet. The Windows host does detect the Arc 140T. Intel’s current WSL guide says to update the Windows GPU driver and restart WSL when `/dev/dxg` is missing. See [Intel’s WSL2 GPU setup](https://www.intel.com/content/www/us/en/developer/articles/tool/pytorch-prerequisites-for-intel-gpu/2-15.html).
-
-For direct Intel GPU inference in WSL, `llama.cpp` has a SYCL/Level Zero backend and an OpenAI-compatible `llama-server`. It requires the Intel user-mode runtime and oneAPI toolkit; see the [SYCL backend guide](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/SYCL.md) and [server API guide](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md). Point `LOCAL_BASE_URL` at that server and set `LOCAL_MODEL` to its model alias.
-
-To use the other laptop without exposing its inference port on the network, run Ollama there and create a local SSH forward from this WSL machine:
-
-```bash
-ssh -N -L 11435:127.0.0.1:11434 <ssh-host-alias>
-```
-
-Then set `LOCAL_BASE_URL=http://127.0.0.1:11435/v1/` in `.env`. Use a `LOCAL_MODEL` name that is pulled on the remote laptop. The SSH host alias still needs to be supplied before a tunnel can be started.
-
-Start the development server:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-Open <http://127.0.0.1:8000>. The API schema is available at <http://127.0.0.1:8000/docs>.
-
-## First-pass flow
-
-1. The reporter or maintainer enters the issue and reproduction context.
-2. Tavily searches public GitHub pages using the repository, title, and observed behavior.
-3. A local model reviews the report and search snippets as untrusted data, or the app uses a rules-based first pass if Ollama is unavailable. Nebius Token Factory replaces local inference when configured.
-4. QueueLens displays which analysis path ran and the original search links so a maintainer can verify them.
-
-Search results are leads rather than proof. The model is instructed to avoid claiming a bug is confirmed and to identify uncertainty. API credentials stay on the server in `.env`; the browser never receives them.
-
-## API
-
-`POST /api/triage` accepts JSON with `repository_url`, `title`, and `report`. Optional fields are `steps_to_reproduce`, `expected_behavior`, `actual_behavior`, `version`, and `environment`.
-
-`GET /api/health` reports the configured Tavily access mode and inference path without exposing secret values.
-
-## Next build steps
-
-- Add a human review queue and capture maintainer feedback on triage quality.
-- Improve duplicate matching with repository-specific issue metadata and links.
-- Add examples for common missing reproduction details by language and framework.
-- Measure false duplicate suggestions and time saved before expanding automation.
+See [the existing-project analysis](docs/existing-project-analysis.md) and [the competitive scan](docs/competitive-scan.md) for prior-art findings and product rationale.

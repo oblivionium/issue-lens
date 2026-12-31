@@ -28,7 +28,7 @@ class TriageResult(BaseModel):
         "insufficient_information",
     ]
     confidence: Literal["low", "medium", "high"]
-    analysis_source: Literal["nebius", "local_model", "rules"] = "rules"
+    analysis_source: Literal["nebius", "cloud_model", "local_model", "rules"] = "rules"
     summary: str
     evidence: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
