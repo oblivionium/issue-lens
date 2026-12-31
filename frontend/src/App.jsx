@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const EMPTY_FORM = {
   issue_url: "",
@@ -178,11 +178,70 @@ function Review({ result }) {
   );
 }
 
+function Onboarding({ onComplete }) {
+  const dialogRef = useRef(null);
+  const startRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    dialog.showModal();
+    startRef.current?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  function dismiss(event) {
+    event?.preventDefault();
+    onComplete();
+  }
+
+  return (
+    <dialog
+      className="onboarding-dialog"
+      ref={dialogRef}
+      aria-labelledby="onboarding-title"
+      aria-describedby="onboarding-description"
+      onCancel={dismiss}
+    >
+      <div className="onboarding-content">
+        <button className="onboarding-close" type="button" onClick={dismiss} aria-label="Close welcome guide">×</button>
+        <p className="onboarding-eyebrow">A quick start</p>
+        <h2 id="onboarding-title">Welcome to IssueLens</h2>
+        <p id="onboarding-description" className="onboarding-description">Review a bug report in three steps.</p>
+        <ol className="onboarding-steps">
+          <li><span className="step-number">01</span><div><strong>Add an issue</strong><p>Paste a public GitHub URL or enter the report.</p></div></li>
+          <li><span className="step-number step-mint">02</span><div><strong>Check the evidence</strong><p>See missing details and related project history.</p></div></li>
+          <li><span className="step-number step-peach">03</span><div><strong>Review before acting</strong><p>Matches are leads. GitHub stays read-only.</p></div></li>
+        </ol>
+        <button className="submit-button onboarding-start" type="button" ref={startRef} onClick={dismiss}>Start reviewing</button>
+      </div>
+    </dialog>
+  );
+}
+
 export default function App() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try {
+      return window.localStorage.getItem("issuelens-onboarding-complete") !== "true";
+    } catch {
+      return true;
+    }
+  });
+
+  function completeOnboarding() {
+    try {
+      window.localStorage.setItem("issuelens-onboarding-complete", "true");
+    } catch {
+      // The guide still closes when browser storage is unavailable.
+    }
+    setShowOnboarding(false);
+  }
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -285,9 +344,7 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="footer">
-        <span>IssueLens</span>
-      </footer>
+      {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
     </div>
   );
 }
