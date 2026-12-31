@@ -103,6 +103,8 @@ The 2022 [Android reproduction study](https://people.ece.ubc.ca/mjulia/publicati
 
 That makes it reasonable for a short hackathon demo if the account qualifies, but it is not an always-on free inference server. The app must visibly handle cold starts, queue delay, exhausted quota, and fallback output. A public Gradio Space has visible source, so do not place secrets or private issue data in source or fixtures; choose visibility intentionally and store keys as Space secrets. If the account does not meet eligibility, use local/mock development until a qualifying account or Nebius credits are available; do not claim a free notebook session is stable production hosting.
 
+**Implementation update, 31 December 2026:** the app now uses React/Vite with FastAPI. The current ZeroGPU documentation limits ZeroGPU Spaces to Gradio, so the React/FastAPI app does not use that hosting path. Current inference choices are mock/rules, local Ollama, an OpenAI-compatible cloud endpoint, or Nebius. A future ZeroGPU demo would need a separate Gradio interface or an external inference service.
+
 ## 5. Build direction
 
 Build an **evidence-first issue investigation copilot**, not another automatic label bot:
@@ -113,7 +115,7 @@ Build an **evidence-first issue investigation copilot**, not another automatic l
 4. Compare the new report with the best candidates on shared and differing claims, including version/regression evidence when supplied.
 5. Separate reported evidence, retrieved evidence, and inferred hypotheses in the UI. Use an explicit uncertain outcome when either side lacks evidence.
 6. Keep the workflow read-only. It evaluates reproducibility information; it does not try to run arbitrary code or claim it reproduced a bug.
-7. Use an open-weight model on ZeroGPU for the demo, with deterministic/mock fallback and a documented Nebius inference adapter for when credits arrive.
+7. Keep inference behind a provider adapter: use local Ollama or an OpenAI-compatible cloud endpoint while Nebius access is pending; keep deterministic fallback available. ZeroGPU is not part of the current React/FastAPI build because its hosting SDK is Gradio-only.
 
 The differentiation is not “AI issue triage,” which these projects already do. It is a maintainer-facing evidence report that assesses whether the supplied report is actually reproducible, compares historical candidates without treating similarity as proof, and separates known facts from hypotheses. Some prior projects cover individual parts of this workflow, so the claim must stay narrow and be demonstrated with measured examples.
 

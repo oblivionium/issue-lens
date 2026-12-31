@@ -4,128 +4,125 @@
 
 **Evidence-first issue investigation for open-source maintainers**
 
-Check whether a report gives maintainers enough detail to attempt reproduction, find relevant project history, and see the evidence behind each suggestion. IssueLens leaves the decision with the maintainer.
+Review reproduction details, compare relevant project history, and give maintainers a grounded next step.
 
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Gradio](https://img.shields.io/badge/Gradio-UI-F97316?style=flat-square&logo=gradio&logoColor=white)](https://www.gradio.app/)
+[![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
-## Contents
+## What it does
 
-<div align="center">
+- Checks whether a report includes observed behavior, expected behavior, reproduction steps, version, and environment.
+- Searches the same repository's public issue history and can search public web context with Tavily.
+- Shows related reports, source links, missing details, and suggested follow-up questions.
+- Keeps GitHub read-only. IssueLens does not label, close, or comment on issues and does not execute submitted code.
 
-[Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Providers](#providers) · [ZeroGPU](#host-on-hugging-face-zerogpu) · [Safety](#safety-and-limits) · [Project layout](#project-layout)
+Similar wording alone is not enough to call something a duplicate. Every match is a lead for a maintainer to verify.
 
-</div>
+## Run locally
 
-## Features
-
-- **Check reproducibility details.** Separate missing fields from vague details and useful narrative text that has no recognized heading.
-- **Find project context.** Search same-repository issues with GitHub hybrid search. Optionally search public docs and release information with Tavily.
-- **Compare reports with evidence.** Show source-linked candidate issues and verify model quotations against the supplied report and fetched issue body.
-- **Keep maintainers in control.** GitHub access is read-only. IssueLens does not close issues, apply labels, post comments, run submitted code, or claim that a bug is confirmed.
-
-## How it works
-
-1. Paste a public GitHub issue URL, or enter the repository and report manually. A URL can fill blank repository, title, and report fields; your existing text is kept. Comments are not fetched.
-2. A deterministic extractor checks observed behavior, expected behavior, reproduction steps, version, and environment. It marks details as missing, vague, or not explicitly structured instead of guessing.
-3. GitHub hybrid issue search retrieves same-repository candidates. A text score ranks the shortlist; it does not decide whether issues are duplicates.
-4. If `TAVILY_API_KEY` is configured, Tavily searches public documentation and related project context.
-5. The selected model compares the report with candidates. Verified quotes and links are shown separately from model hypotheses. If inference is unavailable, candidates stay uncertain and the structural review remains available.
-
-Each review separates **reported evidence**, **retrieved evidence**, and **inferred hypotheses**. No search result is not proof that no earlier issue exists.
-
-## Technology
-
-<div align="center">
-
-[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Gradio](https://img.shields.io/badge/Gradio-UI-F97316?style=for-the-badge&logo=gradio&logoColor=white)](https://www.gradio.app/)
-[![Hugging Face](https://img.shields.io/badge/Hugging_Face-ZeroGPU-FFD21E?style=for-the-badge&logo=huggingface&logoColor=111111)](https://huggingface.co/docs/hub/en/spaces-zerogpu)
-
-</div>
-
-The interface and workflow are Python and Gradio. GitHub’s public issue API supplies repository history; Tavily is optional for documentation and release context. Model inference can use Nebius or Hugging Face ZeroGPU, with a deterministic mock path for local development.
-
-## Quick start
-
-Python 3.12 or newer is recommended.
+You need Python 3.12+ and Node.js 20.19+.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
-python app.py
+cd frontend
+npm install
 ```
 
-Open the local URL printed by Gradio. The example configuration uses `MODEL_PROVIDER=mock`, so you can explore the interface and report-structure review without model credentials. Public GitHub issue lookup still needs network access.
+Start the API from the project root:
 
-To try a review, paste a public issue URL or enter a repository URL, title, and report. Add version, environment, expected behavior, actual behavior, and reproduction steps when available.
+```bash
+source .venv/bin/activate
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-## Providers
+In another terminal, start the frontend:
 
-Configure local development in `.env`; on Hugging Face Spaces use Variables and Secrets.
+```bash
+cd frontend
+npm run dev
+```
 
-| Setting | What it does |
+Open the URL Vite prints, usually `http://127.0.0.1:5173`. The frontend proxies `/api` requests to FastAPI. With the default `MODEL_PROVIDER=mock`, report-structure review works without an inference key. GitHub and Tavily lookups need network access.
+
+For a single production-style local process, build the frontend and run FastAPI:
+
+```bash
+cd frontend && npm run build && cd ..
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Then open `http://127.0.0.1:8000`. `python app.py` starts the same server.
+
+## Configure integrations
+
+Copy `.env.example` to `.env` and keep credentials there. Never commit `.env` or put keys in the browser.
+
+| Setting | Purpose |
 | --- | --- |
-| `MODEL_PROVIDER=mock` | Default. Runs deterministic report review; candidate relationships remain uncertain. |
-| `MODEL_PROVIDER=zerogpu` | Uses the hosted Qwen model in a Hugging Face ZeroGPU Space. |
-| `MODEL_ID=Qwen/Qwen2.5-3B-Instruct` | Model loaded by the ZeroGPU provider. |
-| `MAX_CANDIDATES=5` | Candidate shortlist size, capped by the workflow. |
-| `TAVILY_API_KEY` | Optional; enables public docs and troubleshooting searches. |
-| `GITHUB_TOKEN` | Optional token for higher public GitHub API limits. Use read-only access. |
-| `NEBIUS_API_KEY` and `NEBIUS_MODEL` | When both are set, Nebius Token Factory takes priority over `MODEL_PROVIDER`. |
-| `NEBIUS_BASE_URL` | Optional Nebius endpoint override. Defaults to `https://api.tokenfactory.nebius.com/v1/`. |
+| `TAVILY_API_KEY` | Enables public documentation and project-context search. |
+| `GITHUB_TOKEN` | Optional read-only token for higher public GitHub API limits. |
+| `MODEL_PROVIDER=mock` | Deterministic report checks with no model request. |
+| `MODEL_PROVIDER=ollama` | Local inference through Ollama's OpenAI-compatible API. |
+| `MODEL_PROVIDER=openrouter` | Hosted inference through an OpenAI-compatible endpoint such as OpenRouter. |
+| `NEBIUS_API_KEY` and `NEBIUS_MODEL` | Use Nebius Token Factory; configured Nebius credentials take priority. |
+| `LOCAL_MODEL` and `LOCAL_BASE_URL` | Ollama model name and local API URL. |
+| `CLOUD_API_KEY`, `CLOUD_MODEL`, `CLOUD_BASE_URL` | Hosted model credentials, model name, and API URL. |
 
-Keep `.env` out of Git. API keys belong in local environment settings or Space Secrets, never in the issue form or source files. When an active model provider is used, report text and retrieved snippets are sent to that provider. Tavily queries can include terms derived from the report. Use public or redacted content.
+For local Ollama, start Ollama, pull a model, and set `MODEL_PROVIDER=ollama`:
 
-## Host on Hugging Face ZeroGPU
-
-The app can be deployed as a Gradio Space with `zero-a10g` suggested hardware. Its ZeroGPU path uses `Qwen/Qwen2.5-3B-Instruct`; only model inference requests GPU time. ZeroGPU is shared and quota-limited, so availability and current account eligibility can change. Check the [ZeroGPU documentation](https://huggingface.co/docs/hub/en/spaces-zerogpu) before deployment.
-
-When creating the Space, put this metadata at the top of the Space repository’s own `README.md`:
-
-```yaml
----
-title: IssueLens — Evidence-first issue investigation
-sdk: gradio
-app_file: app.py
-suggested_hardware: zero-a10g
----
+```bash
+ollama pull qwen2.5:3b
 ```
 
-1. Create a Gradio Space and select ZeroGPU hardware. A public Space makes its source code public.
-2. Add `MODEL_PROVIDER=zerogpu`, `MODEL_ID=Qwen/Qwen2.5-3B-Instruct`, and `MAX_CANDIDATES=5` as Variables.
-3. Add `TAVILY_API_KEY` as a Secret if you want documentation search. `GITHUB_TOKEN` is optional and should be read-only.
-4. For Nebius inference, add `NEBIUS_API_KEY` and `NEBIUS_MODEL` as Secrets. Nebius takes priority when both are set.
-5. Push the project to the Space repository. `app.py` starts the interface and loads the model when ZeroGPU is selected and Nebius is not configured.
+For OpenRouter, set `MODEL_PROVIDER=openrouter`, add `CLOUD_API_KEY`, and choose a currently available model in `CLOUD_MODEL`. `openrouter/free` is the default routing alias; availability can vary. For Nebius, set both `NEBIUS_API_KEY` and `NEBIUS_MODEL`.
 
-The mock provider remains available for local development when ZeroGPU is unavailable or its quota is exhausted.
+When a model provider is active, the report and retrieved snippets are sent to that provider for analysis. Tavily queries include terms derived from the report. Use public or redacted issue text when sending data to hosted services.
+
+## Use it from an application
+
+IssueLens exposes a small JSON API. A maintainer dashboard or a GitHub `issues.opened` webhook can send a public issue URL for a read-only review:
+
+```bash
+curl http://127.0.0.1:8000/api/triage \
+  -H 'Content-Type: application/json' \
+  -d '{"issue_url":"https://github.com/anthropics/claude-code/issues/55006"}'
+```
+
+The response contains a status, report-field assessment, candidate issues, retrieved evidence, and suggested next steps. A webhook integration can display that response in a maintainer dashboard or save it as an internal triage note. Keep any GitHub token read-only and require a maintainer to verify the source links before acting. IssueLens itself has no GitHub write action.
+
+For a deployed application, put the API behind your existing authentication and rate limits. Keep provider keys on the server and avoid forwarding private reports to external model or search services without an appropriate data policy.
+
+## Deploy with Docker
+
+The included `Dockerfile` builds the React frontend and serves it through FastAPI on port `7860`. Pass credentials as runtime environment variables or host secrets. Do not bake `.env` into the image.
+
+Hugging Face ZeroGPU currently supports the Gradio SDK only, so it does not host this React + FastAPI build. Use a regular Docker host or an API model provider for this version. See the [ZeroGPU compatibility documentation](https://huggingface.co/docs/hub/en/spaces-zerogpu).
 
 ## Safety and limits
 
-- IssueLens uses GitHub read endpoints only. It does not modify repositories or execute submitted code.
-- Issue URL ingestion reads the issue title and body, not comments or pull requests. Search and body retrieval can be incomplete or rate-limited.
-- Tavily is optional. Retrieved pages can be irrelevant; source links are provided for manual review.
-- Candidate ranking is deterministic, but model assessments are not calibrated. Exact-quote checks can reject useful paraphrases. A candidate without a fetched issue body cannot be promoted to a possible duplicate.
-- Report-field heuristics can misread unusual wording. “Ready for maintainer review” means there is enough detail to attempt reproduction; it does not verify the bug.
+- Only public HTTPS GitHub repositories and issues are searched. Comments are not fetched.
+- Search may be incomplete or rate-limited. No search result does not prove that an earlier report does not exist.
+- Report-field checks and model assessments can be wrong. “Ready for a reproduction attempt” does not confirm a bug.
+- Submitted code is never run, and GitHub is never modified.
 
 ## Project layout
 
 ```text
-app.py                         Gradio entrypoint
-web/ui.py                      Issue intake and evidence review interface
-triage_agent/report_fields.py  Deterministic report-structure checks
+app.py                         Local API entrypoint
+app/main.py                    FastAPI routes and frontend serving
+frontend/src/                  React interface and styles
+triage_agent/workflow.py       Report review and evidence assembly
 triage_agent/retrieval.py      GitHub and Tavily retrieval
-triage_agent/workflow.py       Evidence validation and review assembly
-triage_agent/providers.py      Nebius, ZeroGPU, and mock provider selection
-triage_agent/zerogpu_model.py  Qwen inference for ZeroGPU
+triage_agent/providers.py      Nebius, OpenRouter-compatible, Ollama, and mock inference
 requirements.txt               Python dependencies
-.env.example                   Local configuration template
-LICENSE                        GNU General Public License, version 3
+frontend/package.json          Frontend dependencies and scripts
 ```
 
 ## License

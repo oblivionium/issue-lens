@@ -34,14 +34,43 @@ def generate(prompt: dict[str, Any], settings: Settings) -> tuple[str, str]:
         )
         return response.choices[0].message.content or "", f"nebius:{settings.nebius_model}"
 
-    if provider == "zerogpu":
-        try:
-            from triage_agent.zerogpu_model import generate_json
+    if provider in {"openrouter", "cloud"}:
+        if not settings.cloud_api_key:
+            raise ProviderUnavailable("Set CLOUD_API_KEY to use the configured OpenAI-compatible cloud model.")
+        client = OpenAI(
+            api_key=settings.cloud_api_key,
+            base_url=settings.cloud_base_url,
+            timeout=45,
+            max_retries=1,
+        )
+        response = client.chat.completions.create(
+            model=settings.cloud_model,
+            temperature=0,
+            max_tokens=1100,
+            messages=[
+                {"role": "system", "content": prompt["system"]},
+                {"role": "user", "content": json.dumps(prompt["input"], ensure_ascii=False)},
+            ],
+        )
+        return response.choices[0].message.content or "", f"cloud:{settings.cloud_model}"
 
-            content = generate_json(prompt["system"], json.dumps(prompt["input"], ensure_ascii=False))
-            return content, f"huggingface-zerogpu:{settings.model_id}"
-        except Exception as error:
-            raise ProviderUnavailable(f"Hugging Face ZeroGPU inference failed: {type(error).__name__}") from error
+    if provider in {"ollama", "local"}:
+        client = OpenAI(
+            api_key="ollama",
+            base_url=settings.local_base_url,
+            timeout=90,
+            max_retries=0,
+        )
+        response = client.chat.completions.create(
+            model=settings.local_model,
+            temperature=0,
+            max_tokens=1100,
+            messages=[
+                {"role": "system", "content": prompt["system"]},
+                {"role": "user", "content": json.dumps(prompt["input"], ensure_ascii=False)},
+            ],
+        )
+        return response.choices[0].message.content or "", f"ollama:{settings.local_model}"
 
     if provider == "mock":
         raise ProviderUnavailable("No model provider selected; deterministic review mode is active.")

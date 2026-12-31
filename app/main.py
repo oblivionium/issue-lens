@@ -1,51 +1,81 @@
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.config import get_settings
-from app.schemas import IssueReport, TriageResult
-from app.services.triage import TriageServiceError, triage_report
+from triage_agent.schemas import IssueInput, TriageResult
+from triage_agent.settings import get_settings
+from triage_agent.workflow import analyze_issue
 
 
 app = FastAPI(
     title="IssueLens",
-    description="Evidence-led first-pass triage for open-source bug reports.",
-    version="0.1.0",
+    description="Evidence-led, read-only review for public issue reports.",
+    version="0.2.0",
 )
-INDEX_FILE = Path(__file__).parent / "static" / "index.html"
-
-
-@app.get("/", include_in_schema=False)
-def index() -> FileResponse:
-    return FileResponse(INDEX_FILE)
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+FRONTEND_INDEX = FRONTEND_DIR / "index.html"
 
 
 @app.get("/api/health")
 def health() -> dict[str, object]:
     settings = get_settings()
-    nebius_ready = bool(settings.nebius_api_key and settings.nebius_model)
-    cloud_ready = bool(settings.cloud_api_key and settings.cloud_model)
+    if settings.nebius_api_key and settings.nebius_model:
+        inference = "nebius"
+    elif settings.model_provider.casefold() in {"openrouter", "cloud"}:
+        inference = "cloud" if settings.cloud_api_key else "cloud (key missing)"
+    elif settings.model_provider.casefold() in {"ollama", "local"}:
+        inference = "ollama"
+    else:
+        inference = "rules / mock"
     return {
         "status": "ok",
         "integrations": {
-            "nebius": nebius_ready,
-            "cloud": cloud_ready,
-            "cloud_provider": settings.cloud_provider if cloud_ready else None,
-            "tavily": "keyed" if settings.tavily_api_key else "keyless",
-            "inference": "nebius" if nebius_ready else settings.cloud_provider if cloud_ready else "local-or-rules",
+            "inference": inference,
+            "tavily": "configured" if settings.tavily_api_key else "not configured",
+            "github": "authenticated" if settings.github_token else "public read-only",
         },
     }
 
 
 @app.post("/api/triage", response_model=TriageResult)
-def triage(report: IssueReport) -> TriageResult:
+def triage(report: IssueInput) -> TriageResult:
     try:
-        return triage_report(report, get_settings())
-    except TriageServiceError as error:
-        raise HTTPException(status_code=502, detail=str(error)) from error
+        result = analyze_issue(report.model_dump(mode="json"))
+        if result.get("error"):
+            raise HTTPException(status_code=422, detail=result["error"])
+        return TriageResult.model_validate(result)
+    except HTTPException:
+        raise
     except Exception as error:
         raise HTTPException(
             status_code=502,
-            detail="Triage service request failed. Check the server log and API configuration.",
+            detail=f"The review could not be completed ({type(error).__name__}). Check server configuration and logs.",
         ) from error
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> Response:
+    if FRONTEND_INDEX.is_file():
+        return FileResponse(FRONTEND_INDEX)
+    return PlainTextResponse(
+        "Frontend is not built yet. From frontend/ run npm install and npm run build.",
+        status_code=503,
+    )
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def frontend_route(path: str) -> Response:
+    if path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found")
+    if FRONTEND_INDEX.is_file():
+        requested = (FRONTEND_DIR / path).resolve()
+        if requested.is_relative_to(FRONTEND_DIR.resolve()) and requested.is_file():
+            return FileResponse(requested)
+        return FileResponse(FRONTEND_INDEX)
+    return PlainTextResponse("Frontend is not built yet.", status_code=404)
