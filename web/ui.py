@@ -49,41 +49,66 @@ RELATIONSHIP_LABELS = {
 }
 
 CSS = """
-:root { --ink: #15231e; --muted: #65736c; --line: #dce4df; --paper: #f3f6f2; --green: #176b50; }
-body { background: var(--paper); }
-.gradio-container { max-width: 1180px !important; }
-.hero { padding: 24px 0 18px; }
-.hero h1 { letter-spacing: -0.045em; }
-.hero p { color: var(--muted); max-width: 760px; line-height: 1.55; }
-.panel { border: 1px solid var(--line); border-radius: 16px; }
+:root { --ink: #edf3e9; --muted: #aab5a7; --line: #344036; --surface: #1b221c; --surface-raised: #232c24; --lime: #d3f5b0; --green: #7fbd78; }
+body, .gradio-container { background: radial-gradient(ellipse at 52% -15%, #29372b 0, #151b16 42%, #101511 85%) fixed !important; color: var(--ink); }
+.gradio-container { max-width: 1280px !important; padding: 22px 24px 54px !important; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; }
+#topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 auto 16px; padding: 8px 2px; max-width: 1120px; }
+#topbar .brand { display: flex; align-items: center; gap: 10px; color: #f0f5ed; font-size: 15px; font-weight: 900; letter-spacing: -.03em; }
+#topbar .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--lime); color: #172416; font-size: 12px; }
+#topbar .nav-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+#topbar .nav-pill { padding: 6px 10px; border: 1px solid #354337; border-radius: 999px; background: #19211a; color: #bcc8b8; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+#hero { margin: 8px 0 16px; padding: 34px 36px; border: 1px solid #354335; border-radius: 24px; background: radial-gradient(ellipse at 82% 10%, #354a32 0, transparent 42%), linear-gradient(130deg, #1b241c, #151c16 72%); box-shadow: 0 24px 60px #0004; }
+#hero { text-align: center; }
+#hero h1 { margin: 7px 0 8px; color: #f5f8f0; font-size: clamp(38px, 5vw, 58px); line-height: 1.02; letter-spacing: -.055em; }
+#hero p { max-width: 760px; margin-right: auto; margin-left: auto; color: #b7c3b3; line-height: 1.6; }
+#hero strong { color: var(--lime); }
+#workflow-strip { margin: 0 0 18px; padding: 14px 17px; border: 1px solid #303c31; border-radius: 15px; background: #171e18; }
+#workflow-strip .step { color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+#workflow-strip .copy { margin-top: 4px; color: #b5c0b1; font-size: 12px; line-height: 1.45; }
+#input-panel, #review-panel { border: 1px solid #344036 !important; border-radius: 18px !important; background: linear-gradient(155deg, #1d251e, #171e18) !important; box-shadow: 0 18px 40px #0003; }
+#input-panel h3, #review-panel h3 { color: var(--ink); }
+.gradio-container label, .gradio-container .prose { color: var(--ink) !important; }
+.gradio-container input, .gradio-container textarea, .gradio-container select { color: #eef4eb !important; background: #111712 !important; border-color: #3a493c !important; border-radius: 11px !important; }
+.gradio-container input::placeholder, .gradio-container textarea::placeholder { color: #839184 !important; }
+.gradio-container input:focus, .gradio-container textarea:focus { border-color: var(--lime) !important; box-shadow: 0 0 0 2px #d3f5b022 !important; }
+.gradio-container button { border-radius: 11px !important; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.gradio-container button:hover { transform: translateY(-1px); }
+.gradio-container button.primary { color: #182217 !important; background: var(--lime) !important; border: 1px solid var(--lime) !important; font-weight: 800 !important; }
+.gradio-container button.secondary { color: #e4eee0 !important; background: #273328 !important; border: 1px solid #465646 !important; }
 .review-card { color: var(--ink); }
 .review-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-.pill { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #e7f1ea; color: #16583f; font-size: 12px; font-weight: 700; }
-.pill-neutral { background: #edf0ee; color: #48564f; }
-.review-summary { font-size: 16px; line-height: 1.6; margin: 0 0 18px; }
-.review-section { margin-top: 22px; }
-.review-section h3 { margin: 0 0 9px; font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pill { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #d3f5b0; color: #1a2a18; font-size: 12px; font-weight: 800; }
+.pill-neutral { background: #2b372c; color: #c8d7c4; border: 1px solid #3a4b3a; }
+.review-summary { font-size: 16px; line-height: 1.6; margin: 0 0 18px; color: #e9f0e6; }
+.review-section { margin-top: 23px; }
+.review-section h3 { margin: 0 0 9px; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: #a9b7a5; }
 .part-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.part, .candidate, .item, .evidence-card { border: 1px solid var(--line); border-radius: 11px; padding: 12px; background: #fff; }
-.part strong, .candidate strong { display: block; margin-bottom: 6px; font-size: 12px; }
-.part p, .candidate p, .item p, .evidence-card p { margin: 0; color: #405048; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-size: 13px; }
+.part, .candidate, .item, .evidence-card { border: 1px solid #354237; border-radius: 12px; padding: 13px; background: #1b231c; }
+.part strong, .candidate strong { display: block; margin-bottom: 6px; font-size: 12px; color: #dce8d8; }
+.part p, .candidate p, .item p, .evidence-card p { margin: 0; color: #bac7b8; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 13px; }
 .candidate-grid, .list-grid { display: grid; gap: 9px; }
 .evidence-grid { display: grid; gap: 9px; }
-.evidence-card h4 { margin: 0 0 6px; font-size: 12px; }
-.evidence-link { display: inline-block; margin-top: 8px; color: var(--green); font-size: 12px; font-weight: 700; }
-.evidence-tag { display: inline-block; margin-top: 8px; padding: 3px 7px; border-radius: 999px; background: #f6edda; color: #70581e; font-size: 10px; font-weight: 700; }
-.quality-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.candidate-title { color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; }
-.candidate-title:hover { color: var(--green); text-decoration: underline; }
-.candidate-meta { margin: 7px 0 9px !important; color: var(--muted) !important; font-size: 11px !important; }
-.candidate h4 { margin: 12px 0 5px; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .06em; }
-.candidate ul { margin: 4px 0; padding-left: 18px; color: #405048; font-size: 12px; line-height: 1.5; }
-.quiet { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.caution { border-left: 3px solid #aa7b24; background: #fbf6e9; padding: 10px 12px; border-radius: 7px; color: #5c4a24; font-size: 12px; line-height: 1.5; }
-.error-card { padding: 14px; border: 1px solid #e7b8ae; background: #fff2ef; color: #762d24; border-radius: 10px; }
+.evidence-card h4 { margin: 0 0 6px; color: #e0eadd; font-size: 12px; }
+.evidence-source { display: inline-block; margin: 0 0 6px; color: #a8c49e; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.evidence-link { display: inline-block; margin-top: 8px; color: var(--lime); font-size: 12px; font-weight: 800; }
+.evidence-tag { display: inline-block; margin-top: 8px; padding: 3px 7px; border-radius: 999px; background: #3d3520; color: #f0d899; font-size: 10px; font-weight: 800; }
+.quality-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.evidence-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.candidate-title { color: #f1f7ee; font-size: 14px; font-weight: 800; text-decoration: none; }
+.candidate-title:hover { color: var(--lime); text-decoration: underline; }
+.candidate-meta { margin: 7px 0 9px !important; color: #9eae9c !important; font-size: 11px !important; }
+.candidate h4 { margin: 12px 0 5px; font-size: 10px; text-transform: uppercase; color: #9db09a; letter-spacing: .08em; }
+.candidate ul { margin: 4px 0; padding-left: 18px; color: #bac7b8; font-size: 12px; line-height: 1.55; }
+.quiet { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.caution { border-left: 3px solid #d3f5b0; background: #202a20; padding: 12px 14px; border-radius: 8px; color: #d0ddca; font-size: 12px; line-height: 1.55; }
+.error-card { padding: 15px; border: 1px solid #72453e; background: #2a1c19; color: #ffc2b3; border-radius: 12px; }
+.error-card p { color: #e8b5a8; }
 .review-card a { overflow-wrap: anywhere; }
-@media (max-width: 760px) { .part-grid, .quality-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .part-grid, .quality-grid, .evidence-pair-grid { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .gradio-container { padding: 10px 12px 36px !important; } #topbar { align-items: flex-start; flex-direction: column; } #topbar .nav-pills { justify-content: flex-start; } #hero { padding: 24px 20px; border-radius: 18px; } }
 """
+
+THEME = gr.themes.Soft(primary_hue="emerald", secondary_hue="slate")
 
 
 def _text(value: Any, fallback: str = "") -> str:
@@ -164,6 +189,10 @@ def _render_evidence_group(value: Any, empty: str, *, inferred: bool = False) ->
         return f'<p class="quiet">{html.escape(empty)}</p>'
 
     cards: list[str] = []
+    source_labels = {
+        "github_issue_search": "GitHub issue search",
+        "tavily": "Tavily context search",
+    }
     for index, item in enumerate(value, 1):
         if isinstance(item, dict):
             title = _safe(item.get("title"), _text(item.get("field"), f"Evidence {index}"))
@@ -172,11 +201,15 @@ def _render_evidence_group(value: Any, empty: str, *, inferred: bool = False) ->
                 _text(item.get("snippet"), _text(item.get("claim"), "No detail was provided.")),
             )
             source_url = _safe_link(item.get("url"))
+            source_key = _text(item.get("source"))
         else:
             title = f"Evidence {index}"
             body = _safe(item, "No detail was provided.")
             source_url = None
+            source_key = ""
 
+        source_label = source_labels.get(source_key, source_key.replace("_", " ").title())
+        source_html = f'<span class="evidence-source">{html.escape(source_label)}</span>' if source_label else ""
         link = (
             f'<a class="evidence-link" href="{source_url}" target="_blank" rel="noopener noreferrer">Open source ↗</a>'
             if source_url
@@ -184,7 +217,7 @@ def _render_evidence_group(value: Any, empty: str, *, inferred: bool = False) ->
         )
         tag = '<span class="evidence-tag">Hypothesis · verify</span>' if inferred else ""
         cards.append(
-            f'<article class="evidence-card"><h4>{title}</h4><p>{body}</p>{link}{tag}</article>'
+            f'<article class="evidence-card">{source_html}<h4>{title}</h4><p>{body}</p>{link}{tag}</article>'
         )
     return '<div class="evidence-grid">' + "".join(cards) + "</div>"
 
@@ -260,9 +293,9 @@ def _render_candidate(candidate: Any, index: int) -> str:
     evidence_against = _render_evidence_items(candidate.get("evidence_against"))
     comparison = f"<p>{rationale}</p>"
     if evidence_for:
-        comparison += f"<h4>Evidence in common</h4>{evidence_for}"
+        comparison += f"<h4>Submitted-report evidence</h4>{evidence_for}"
     if evidence_against:
-        comparison += f"<h4>Candidate-side evidence</h4>{evidence_against}"
+        comparison += f"<h4>Candidate-issue evidence</h4>{evidence_against}"
 
     return (
         '<article class="candidate">'
@@ -343,17 +376,26 @@ def render_review(result: Any) -> str:
         for item in all_gaps
         if _gap_status(item) in {"vague", "partial", "unclear", "ambiguous", "present_but_vague"}
     ]
+    unstructured_gaps = [
+        item for item in all_gaps if _gap_status(item) in {"not_structured", "unstructured"}
+    ]
     uncertain_gaps = [
         item
         for item in all_gaps
         if _gap_status(item)
-        not in {"missing", "absent", "not_provided", "vague", "partial", "unclear", "ambiguous", "present_but_vague"}
+        not in {
+            "missing", "absent", "not_provided", "vague", "partial", "unclear",
+            "ambiguous", "present_but_vague", "not_structured", "unstructured",
+        }
     ]
     missing_html = "".join(_render_gap(item, index) for index, item in enumerate(missing_gaps, 1)) or (
         '<p class="quiet">No required field was explicitly marked missing.</p>'
     )
     vague_html = "".join(_render_gap(item, index) for index, item in enumerate(vague_gaps, 1)) or (
         '<p class="quiet">No present-but-vague field was identified. This does not prove the report is complete.</p>'
+    )
+    unstructured_html = "".join(_render_gap(item, index) for index, item in enumerate(unstructured_gaps, 1)) or (
+        '<p class="quiet">No narrative-only field was identified.</p>'
     )
     uncertain_html = "".join(_render_gap(item, index) for index, item in enumerate(uncertain_gaps, 1))
     uncertain_section = (
@@ -393,13 +435,14 @@ def render_review(result: Any) -> str:
         '<div class="quality-grid">'
         f'<div><h3>Missing fields</h3><div class="list-grid">{missing_html}</div></div>'
         f'<div><h3>Present but vague</h3><div class="list-grid">{vague_html}</div></div>'
+        f'<div><h3>Not explicitly structured</h3><div class="list-grid">{unstructured_html}</div><p class="candidate-meta">Narrative may contain the detail; the extractor did not find a recognized field or heading.</p></div>'
         '</div>'
         f'{uncertain_section}'
         '</section>'
         '<section class="review-section"><h3>Report structure · observed / expected / reproduction</h3>'
         f'<div class="part-grid">{part_html}</div></section>'
         '<section class="review-section"><h3>Evidence groups</h3>'
-        '<div class="quality-grid">'
+        '<div class="evidence-pair-grid">'
         f'<div><h3>Reported evidence</h3>{_render_evidence_group(reported, "No structured reported evidence was returned; use the report fields above.")}</div>'
         f'<div><h3>Retrieved evidence</h3>{_render_evidence_group(retrieved, "No external source was retrieved. That is not evidence that no related report exists.")}</div>'
         '</div>'
@@ -460,28 +503,37 @@ def build_ui(analyze_issue: AnalysisFunction) -> gr.Blocks:
         "Windows 11 24H2; x64; upgraded from 2.3.8",
     )
 
-    with gr.Blocks(
-        title="IssueLens · Evidence-first issue investigation",
-        theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="slate"),
-        css=CSS,
-    ) as demo:
+    with gr.Blocks(title="IssueLens · Evidence-first issue investigation") as demo:
+        gr.HTML(
+            '<header id="topbar">'
+            '<div class="brand"><span class="brand-mark">IL</span><span>IssueLens</span></div>'
+            '<div class="nav-pills"><span class="nav-pill">CHALLENGE 3</span>'
+            '<span class="nav-pill">READ-ONLY GITHUB</span><span class="nav-pill">NO CODE EXECUTION</span></div>'
+            '</header>'
+        )
         gr.Markdown(
-            "# IssueLens\n"
-            "## Make a bug report easier to investigate.\n"
-            "Assess reproducibility first: what the report says, which critical details are missing or vague, and what to ask next. Related issues are supporting context, not the verdict.\n\n"
-            "Free hosted GPU time can be quota-limited or temporarily unavailable. The result shows which provider ran; demo and rules-based fallbacks are labeled explicitly.",
-            elem_classes=["hero"],
+            "# Investigate the report. Keep the evidence visible.\n"
+            "Assess reproducibility first: what is reported, what is missing or unclear, and what a maintainer can ask next. Related issues add context; they are not the verdict.\n\n"
+            "**Free hosted GPU access is quota-limited.** Each result identifies its provider and labels mock or rules-based fallback.",
+            elem_id="hero",
+        )
+        gr.HTML(
+            '<div id="workflow-strip"><span class="step">How the review is organized</span>'
+            '<div class="copy"><strong>Reported</strong> text from the issue · '
+            '<strong>Retrieved</strong> GitHub and Tavily sources · '
+            '<strong>Inferred</strong> reproducibility and candidate assessments for a maintainer to verify</div></div>'
         )
         with gr.Row(equal_height=False):
             with gr.Column(scale=6, min_width=320):
-                with gr.Group(elem_classes=["panel"]):
-                    gr.Markdown("### 01 · Issue report\nPaste a public GitHub report or describe the issue you are reviewing.")
+                with gr.Group(elem_id="input-panel"):
+                    gr.Markdown("### Start an investigation\nPaste a public issue URL or enter the report by hand.")
                     issue_url = gr.Textbox(
                         label="Public GitHub issue URL (optional)",
                         placeholder="https://github.com/owner/project/issues/123",
                         lines=1,
                         info="When provided, the agent fetches the public issue and uses it to fill blank report fields. You can still edit or add context below.",
                     )
+                    gr.Markdown("**Or enter a report manually**")
                     repository_url = gr.Textbox(
                         label="Repository URL",
                         placeholder="https://github.com/owner/project",
@@ -490,20 +542,21 @@ def build_ui(analyze_issue: AnalysisFunction) -> gr.Blocks:
                     title = gr.Textbox(label="Issue title", placeholder="What happened?", lines=1)
                     report = gr.Textbox(
                         label="Report details",
-                        placeholder="Describe the observed behavior and what you tried.",
+                        placeholder="Describe what you observed, what you expected, and what you tried.",
                         lines=6,
                     )
-                    with gr.Row():
-                        version = gr.Textbox(label="Project version", placeholder="e.g. 2.4.1")
-                        environment = gr.Textbox(label="Environment", placeholder="OS, runtime, relevant dependencies")
-                    steps_to_reproduce = gr.Textbox(
-                        label="Steps to reproduce",
-                        placeholder="Numbered steps, if known",
-                        lines=4,
-                    )
-                    with gr.Row():
-                        expected_behavior = gr.Textbox(label="Expected behavior", lines=3)
-                        actual_behavior = gr.Textbox(label="Actual behavior", lines=3)
+                    with gr.Accordion("Reproduction context · optional", open=True):
+                        with gr.Row():
+                            version = gr.Textbox(label="Project version", placeholder="e.g. 2.4.1")
+                            environment = gr.Textbox(label="Environment", placeholder="OS, runtime, relevant dependencies")
+                        steps_to_reproduce = gr.Textbox(
+                            label="Steps to reproduce",
+                            placeholder="Include initial state, input, and each action if known.",
+                            lines=4,
+                        )
+                        with gr.Row():
+                            expected_behavior = gr.Textbox(label="Expected behavior", lines=3)
+                            actual_behavior = gr.Textbox(label="Actual behavior", lines=3)
                     gr.Markdown(
                         "The issue URL must be public. Do not include access tokens, private data, or confidential issue text. "
                         "The reviewer does not run submitted code or change GitHub."
@@ -513,10 +566,10 @@ def build_ui(analyze_issue: AnalysisFunction) -> gr.Blocks:
                         sample_button = gr.Button("Load demo report", variant="secondary")
 
             with gr.Column(scale=7, min_width=360):
-                with gr.Group(elem_classes=["panel"]):
-                    gr.Markdown("### 02 · Evidence review\nThe output is a draft for a maintainer to verify.")
+                with gr.Group(elem_id="review-panel"):
+                    gr.Markdown("### Investigation review\nA source-linked draft for the maintainer.")
                     review_output = gr.HTML(
-                        '<p class="quiet">Submit a report to see related sources, evidence differences, and the next details to request.</p>'
+                        '<p class="quiet">Start with an issue URL or report. Your review will show field coverage first, then reported, retrieved, and inferred evidence.</p>'
                     )
 
         inputs = [
@@ -534,7 +587,7 @@ def build_ui(analyze_issue: AnalysisFunction) -> gr.Blocks:
         sample_button.click(lambda: sample_values, outputs=inputs)
 
         gr.Markdown(
-            "IssueLens uses public references as leads. A maintainer makes the decision about whether reports describe the same problem.",
+            "IssueLens is a review aid. A maintainer decides whether reports describe the same problem and whether the report is reproducible.",
             elem_classes=["quiet"],
         )
 

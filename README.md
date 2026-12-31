@@ -1,54 +1,64 @@
 ---
-title: IssueLens — Evidence-first Issue Investigation Copilot
+title: IssueLens — Evidence-first issue investigation
 sdk: gradio
 app_file: app.py
 suggested_hardware: zero-a10g
 ---
 
-# IssueLens — Evidence-first Issue Investigation Copilot
+<div align="center">
 
-Challenge 3 prototype for Hack the New Year 2027. It helps maintainers investigate a growing stream of issues, including AI-generated reports, by checking reproducibility details and comparing the report with public context. It does not decide that a bug is real, close an issue, apply labels, or run submitted code.
+# IssueLens
 
-## What the review separates
+**Evidence-first issue investigation for open-source maintainers**
 
-- **Reported:** fields and sections explicitly present in the supplied report. The extractor is deterministic and does not fill missing details by guessing.
-- **Retrieved:** issues found by GitHub's public issue search and context from Tavily searches for project documentation, changelogs, and troubleshooting material.
-- **Inferred:** a model's pairwise comparison and a reproducibility readiness assessment. Candidate citations are accepted only when their quoted text appears in the supplied report and retrieved issue body.
+Check whether a report gives maintainers enough detail to attempt reproduction, find relevant project history, and see the evidence behind each suggestion. IssueLens leaves the decision with the maintainer.
 
-The readiness check distinguishes a missing field from a field that is present but too vague. For example, “click Save; it crashes” is not treated as sufficient reproduction detail; the review can ask for the starting state, input, exact error, project version, and environment. These are questions for the reporter, not assumptions about the cause.
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Gradio](https://img.shields.io/badge/Gradio-UI-F97316?style=flat-square&logo=gradio&logoColor=white)](https://www.gradio.app/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
-## Workflow
+</div>
 
-1. Paste report fields or provide a public GitHub issue URL. With a URL, the app reads the issue title and original body through GitHub's public REST API and fills fields the user left blank. Comments are not ingested.
-2. A BEE-inspired deterministic extractor checks explicit observed behavior, expected behavior, and reproduction-step sections. It preserves narrative text and marks unstructured or vague details without claiming they were absent.
-3. GitHub's hybrid issue search retrieves same-repository issue candidates. A small deterministic text score only ranks these candidates for review; it never labels one a duplicate.
-4. Tavily searches public documentation, changelogs, and troubleshooting context. If no Tavily key is configured, this context search is skipped and shown as a limitation.
-5. Nebius or the ZeroGPU model compares the report with candidates. A duplicate candidate needs quotes verified against both the submitted report and a fetched issue body. Similar titles or embeddings alone are not enough.
-6. The UI shows missing and vague reproduction details, source links, overlap and differences, confidence, and limitations. The maintainer makes the final decision.
+## Contents
 
-GitHub access is read-only. The app uses only `issues` read endpoints; it does not need or request an issue-write token. URLs from search results are validated before any issue-body fetch. Retrieved text and report text are treated as untrusted data.
+<div align="center">
 
-## Free GPU hosting: Hugging Face Spaces ZeroGPU
+[Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Providers](#providers) · [ZeroGPU](#host-on-hugging-face-zerogpu) · [Safety](#safety-and-limits) · [Project layout](#project-layout)
 
-The intended free hosted model path is a Gradio Space on Hugging Face ZeroGPU. The model is `Qwen/Qwen2.5-3B-Instruct`; `@spaces.GPU` wraps only inference while the Gradio app handles intake and retrieval.
+</div>
 
-ZeroGPU is shared, queued GPU compute, not a dedicated always-on GPU server. Hugging Face currently documents **5 GPU minutes per day for a free account**, resetting 24 hours after first use. Free personal accounts need a verified email and an account older than 30 days, and may host up to two ZeroGPU Spaces. Capacity and queue time are not guaranteed. When inference fails or the quota is exhausted, IssueLens returns a deterministic, low-confidence review and marks the fallback in the response. See the [ZeroGPU guide](https://huggingface.co/docs/hub/en/spaces-zerogpu) for current limits.
+## Features
 
-To deploy:
+- **Check reproducibility details.** Separate missing fields from vague details and useful narrative text that has no recognized heading.
+- **Find project context.** Search same-repository issues with GitHub hybrid search. Optionally search public docs and release information with Tavily.
+- **Compare reports with evidence.** Show source-linked candidate issues and verify model quotations against the supplied report and fetched issue body.
+- **Keep maintainers in control.** GitHub access is read-only. IssueLens does not close issues, apply labels, post comments, run submitted code, or claim that a bug is confirmed.
 
-1. Create a public Gradio Space on an eligible personal account and choose `ZeroGPU` hardware (`zero-a10g`). The Space code will be public; keep all keys in Space Settings > Secrets.
-2. Add `TAVILY_API_KEY` as a secret. Without it, public docs/changelog retrieval is skipped.
-3. Add `GITHUB_TOKEN` as an optional secret with only public/read access if you need higher GitHub API limits. No write permissions are needed.
-4. Add `MODEL_PROVIDER=zerogpu` as a Space variable. Keep `MODEL_ID=Qwen/Qwen2.5-3B-Instruct` unless you choose a compatible model.
-5. Push the repository to the Space. Its `app.py` launches the Gradio UI and loads the model at startup, as required by ZeroGPU's recommended pattern.
+## How it works
 
-If the account does not meet ZeroGPU eligibility or the daily GPU quota is insufficient, do not present Colab or a notebook tunnel as a stable API host. Local development can continue with the `mock` provider; Nebius becomes the hosted inference provider once hackathon credits are available.
+1. Paste a public GitHub issue URL, or enter the repository and report manually. A URL can fill blank repository, title, and report fields; your existing text is kept. Comments are not fetched.
+2. A deterministic extractor checks observed behavior, expected behavior, reproduction steps, version, and environment. It marks details as missing, vague, or not explicitly structured instead of guessing.
+3. GitHub hybrid issue search retrieves same-repository candidates. A text score ranks the shortlist; it does not decide whether issues are duplicates.
+4. If `TAVILY_API_KEY` is configured, Tavily searches public documentation and related project context.
+5. The selected model compares the report with candidates. Verified quotes and links are shown separately from model hypotheses. If inference is unavailable, candidates stay uncertain and the structural review remains available.
 
-## Nebius integration
+Each review separates **reported evidence**, **retrieved evidence**, and **inferred hypotheses**. No search result is not proof that no earlier issue exists.
 
-Nebius Token Factory is the planned hosted inference backend for the final project. Set `NEBIUS_API_KEY`, `NEBIUS_MODEL`, and optionally `NEBIUS_BASE_URL` in Space Secrets/Variables or a local `.env`. When all required Nebius fields are set, Nebius takes priority over ZeroGPU. Until access is available, the ZeroGPU model or deterministic fallback can support the prototype, and the intended Nebius route is documented here.
+## Technology
 
-## Local development
+<div align="center">
+
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Gradio](https://img.shields.io/badge/Gradio-UI-F97316?style=for-the-badge&logo=gradio&logoColor=white)](https://www.gradio.app/)
+[![Hugging Face](https://img.shields.io/badge/Hugging_Face-ZeroGPU-FFD21E?style=for-the-badge&logo=huggingface&logoColor=111111)](https://huggingface.co/docs/hub/en/spaces-zerogpu)
+
+</div>
+
+The interface and workflow are Python and Gradio. GitHub’s public issue API supplies repository history; Tavily is optional for documentation and release context. Model inference can use Nebius or Hugging Face ZeroGPU, with a deterministic mock path for local development.
+
+## Quick start
+
+Python 3.12 or newer is recommended.
 
 ```bash
 python -m venv .venv
@@ -58,16 +68,62 @@ cp .env.example .env
 python app.py
 ```
 
-The local `.env.example` sets `MODEL_PROVIDER=mock`, so the app works without provider credentials. Set `TAVILY_API_KEY` to enable live context retrieval. `MODEL_PROVIDER=zerogpu` is intended for a ZeroGPU Space, not a local Intel Arc runtime.
+Open the local URL printed by Gradio. The example configuration uses `MODEL_PROVIDER=mock`, so you can explore the interface and report-structure review without model credentials. Public GitHub issue lookup still needs network access.
 
-## Output and limits
+To try a review, paste a public issue URL or enter a repository URL, title, and report. Add version, environment, expected behavior, actual behavior, and reproduction steps when available.
 
-`analyze_issue()` accepts `repository_url`, `issue_url`, `title`, `report`, `steps_to_reproduce`, `expected_behavior`, `actual_behavior`, `version`, and `environment`. The Gradio UI calls the same function used by the workflow layer.
+## Providers
 
-The duplicate path is intentionally conservative. GitHub search and Tavily may miss prior work; issue bodies may be inaccessible or rate-limited; model citations may fail verification. A candidate without a fetched issue body cannot be promoted to `possible_duplicate`. “Potentially actionable” means a maintainer has the main report details to attempt reproduction, not that the bug is confirmed.
+Configure local development in `.env`; on Hugging Face Spaces use Variables and Secrets.
 
-The project is a prototype, not a validated classifier. Report-field heuristics can mark unusual but useful reports as vague; maintainers should review those prompts and provide examples to evaluate before automation is considered.
+| Setting | What it does |
+| --- | --- |
+| `MODEL_PROVIDER=mock` | Default. Runs deterministic report review; candidate relationships remain uncertain. |
+| `MODEL_PROVIDER=zerogpu` | Uses the hosted Qwen model in a Hugging Face ZeroGPU Space. |
+| `MODEL_ID=Qwen/Qwen2.5-3B-Instruct` | Model loaded by the ZeroGPU provider. |
+| `MAX_CANDIDATES=5` | Candidate shortlist size, capped by the workflow. |
+| `TAVILY_API_KEY` | Optional; enables public docs and troubleshooting searches. |
+| `GITHUB_TOKEN` | Optional token for higher public GitHub API limits. Use read-only access. |
+| `NEBIUS_API_KEY` and `NEBIUS_MODEL` | When both are set, Nebius Token Factory takes priority over `MODEL_PROVIDER`. |
+| `NEBIUS_BASE_URL` | Optional Nebius endpoint override. Defaults to `https://api.tokenfactory.nebius.com/v1/`. |
 
-## Research notes
+Keep `.env` out of Git. API keys belong in local environment settings or Space Secrets, never in the issue form or source files. When an active model provider is used, report text and retrieved snippets are sent to that provider. Tavily queries can include terms derived from the report. Use public or redacted content.
 
-See [the existing-project analysis](docs/existing-project-analysis.md) and [the competitive scan](docs/competitive-scan.md) for prior-art findings and product rationale.
+## Host on Hugging Face ZeroGPU
+
+The repository is configured as a Gradio Space with `zero-a10g` suggested hardware. The ZeroGPU path uses `Qwen/Qwen2.5-3B-Instruct`; only model inference requests GPU time. ZeroGPU is shared and quota-limited, so availability and current account eligibility can change. Check the [ZeroGPU documentation](https://huggingface.co/docs/hub/en/spaces-zerogpu) before deployment.
+
+1. Create a Gradio Space and select ZeroGPU hardware. A public Space makes its source code public.
+2. Add `MODEL_PROVIDER=zerogpu`, `MODEL_ID=Qwen/Qwen2.5-3B-Instruct`, and `MAX_CANDIDATES=5` as Variables.
+3. Add `TAVILY_API_KEY` as a Secret if you want documentation search. `GITHUB_TOKEN` is optional and should be read-only.
+4. For Nebius inference, add `NEBIUS_API_KEY` and `NEBIUS_MODEL` as Secrets. Nebius takes priority when both are set.
+5. Push the project to the Space repository. `app.py` starts the interface and loads the model when ZeroGPU is selected and Nebius is not configured.
+
+The mock provider remains available for local development when ZeroGPU is unavailable or its quota is exhausted.
+
+## Safety and limits
+
+- IssueLens uses GitHub read endpoints only. It does not modify repositories or execute submitted code.
+- Issue URL ingestion reads the issue title and body, not comments or pull requests. Search and body retrieval can be incomplete or rate-limited.
+- Tavily is optional. Retrieved pages can be irrelevant; source links are provided for manual review.
+- Candidate ranking is deterministic, but model assessments are not calibrated. Exact-quote checks can reject useful paraphrases. A candidate without a fetched issue body cannot be promoted to a possible duplicate.
+- Report-field heuristics can misread unusual wording. “Ready for maintainer review” means there is enough detail to attempt reproduction; it does not verify the bug.
+
+## Project layout
+
+```text
+app.py                         Gradio entrypoint
+web/ui.py                      Issue intake and evidence review interface
+triage_agent/report_fields.py  Deterministic report-structure checks
+triage_agent/retrieval.py      GitHub and Tavily retrieval
+triage_agent/workflow.py       Evidence validation and review assembly
+triage_agent/providers.py      Nebius, ZeroGPU, and mock provider selection
+triage_agent/zerogpu_model.py  Qwen inference for ZeroGPU
+requirements.txt               Python dependencies
+.env.example                   Local configuration template
+LICENSE                        GNU General Public License, version 3
+```
+
+## License
+
+IssueLens is licensed under the [GNU General Public License v3.0](LICENSE).
