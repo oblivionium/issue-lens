@@ -30,7 +30,12 @@ a { color: inherit; }
 .brand img { width: 38px; height: 38px; object-fit: contain; }
 .github-link { display: grid; width: 44px; height: 44px; place-items: center; color: #fff; border: 0; border-radius: 0; background: transparent; transition: opacity .18s ease; }
 .github-link:hover { color: #fff; opacity: .76; }
-.github-link:focus-visible, .text-button:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.github-link:focus-visible, .text-button:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: none; }
+.github-link:focus-visible { opacity: .72; }
+.text-button:focus-visible, summary:focus-visible { color: var(--lime); text-decoration: underline; text-underline-offset: 3px; }
+button:focus-visible { border-color: var(--mint); }
+a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.github-link:focus-visible { text-decoration: none; }
 .github-link svg { width: 28px; height: 28px; fill: currentColor; }
 .intro { max-width: 720px; margin: 0 auto 34px; text-align: center; animation: rise-in .38s ease both; }
 .eyebrow { margin: 0 0 14px; color: var(--brand); font-size: 11px; font-weight: 760; letter-spacing: .15em; text-transform: uppercase; }
@@ -48,11 +53,11 @@ a { color: inherit; }
 .text-button:hover { color: var(--lime); }
 .field { display: block; min-width: 0; margin: 13px 0 0; }
 .field > span { display: block; margin: 0 0 6px; color: #c7d0c4; font-size: 11px; font-weight: 650; }
-.field input, .field textarea { display: block; width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--ink); padding: 10px 11px; outline: none; font-size: 12px; line-height: 1.5; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.field input, .field textarea { display: block; width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--field); color: var(--ink); padding: 10px 11px; outline: none; font-size: 12px; line-height: 1.5; transition: border-color .18s ease, background .18s ease; }
 .field textarea { min-height: 76px; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder { color: #707b70; }
 .field input:hover, .field textarea:hover { border-color: #424c42; }
-.field input:focus, .field textarea:focus { border-color: var(--mint); box-shadow: 0 0 0 3px #9effdb1c; }
+.field input:focus, .field textarea:focus { border-color: var(--mint); }
 .field-hint { margin: 6px 0 2px; color: #778278; font-size: 10px; line-height: 1.45; }
 .manual-fields { margin-top: 2px; }
 .extra-fields { margin-top: 16px; border-top: 1px solid var(--line); }
