@@ -7,7 +7,7 @@ suggested_hardware: zero-a10g
 
 # IssueLens — Evidence-first Issue Investigation Copilot
 
-Challenge 3 prototype for Hack the New Year 2027. It helps a maintainer assess whether a public bug report contains enough concrete detail to investigate, then compares it with retrieved context. It does not decide that a bug is real, close an issue, apply labels, or run submitted code.
+Challenge 3 prototype for Hack the New Year 2027. It helps maintainers investigate a growing stream of issues, including AI-generated reports, by checking reproducibility details and comparing the report with public context. It does not decide that a bug is real, close an issue, apply labels, or run submitted code.
 
 ## What the review separates
 
