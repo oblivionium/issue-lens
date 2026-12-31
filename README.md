@@ -1,10 +1,3 @@
----
-title: IssueLens — Evidence-first issue investigation
-sdk: gradio
-app_file: app.py
-suggested_hardware: zero-a10g
----
-
 <div align="center">
 
 # IssueLens
@@ -91,7 +84,18 @@ Keep `.env` out of Git. API keys belong in local environment settings or Space S
 
 ## Host on Hugging Face ZeroGPU
 
-The repository is configured as a Gradio Space with `zero-a10g` suggested hardware. The ZeroGPU path uses `Qwen/Qwen2.5-3B-Instruct`; only model inference requests GPU time. ZeroGPU is shared and quota-limited, so availability and current account eligibility can change. Check the [ZeroGPU documentation](https://huggingface.co/docs/hub/en/spaces-zerogpu) before deployment.
+The app can be deployed as a Gradio Space with `zero-a10g` suggested hardware. Its ZeroGPU path uses `Qwen/Qwen2.5-3B-Instruct`; only model inference requests GPU time. ZeroGPU is shared and quota-limited, so availability and current account eligibility can change. Check the [ZeroGPU documentation](https://huggingface.co/docs/hub/en/spaces-zerogpu) before deployment.
+
+When creating the Space, put this metadata at the top of the Space repository’s own `README.md`:
+
+```yaml
+---
+title: IssueLens — Evidence-first issue investigation
+sdk: gradio
+app_file: app.py
+suggested_hardware: zero-a10g
+---
+```
 
 1. Create a Gradio Space and select ZeroGPU hardware. A public Space makes its source code public.
 2. Add `MODEL_PROVIDER=zerogpu`, `MODEL_ID=Qwen/Qwen2.5-3B-Instruct`, and `MAX_CANDIDATES=5` as Variables.
