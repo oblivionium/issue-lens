@@ -202,10 +202,15 @@ export default function App() {
     setError("");
     setResult(null);
     try {
+      const payload = {
+        ...form,
+        issue_url: form.issue_url.trim() || null,
+        repository_url: form.repository_url.trim() || null,
+      };
       const response = await fetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail || "The review could not be completed.");

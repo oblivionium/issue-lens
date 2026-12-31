@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, model_validator
 
 
 class IssueInput(BaseModel):
@@ -13,6 +13,17 @@ class IssueInput(BaseModel):
     actual_behavior: str = Field(default="", max_length=2000)
     version: str = Field(default="", max_length=200)
     environment: str = Field(default="", max_length=1000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def blank_urls_are_optional(cls, value: object) -> object:
+        if not isinstance(value, dict):
+            return value
+        cleaned = dict(value)
+        for field in ("repository_url", "issue_url"):
+            if isinstance(cleaned.get(field), str) and not cleaned[field].strip():
+                cleaned[field] = None
+        return cleaned
 
 
 class ReportParts(BaseModel):
