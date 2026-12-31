@@ -27,10 +27,10 @@ a { color: inherit; }
 .topbar { display: flex; min-height: 44px; align-items: center; justify-content: space-between; margin-bottom: 56px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 16px; font-weight: 760; letter-spacing: -.045em; }
 .brand img { width: 38px; height: 38px; object-fit: contain; }
-.github-link { display: grid; width: 40px; height: 40px; place-items: center; color: var(--ink); border: 1px solid var(--line); border-radius: 50%; background: var(--surface); transition: border-color .2s ease, color .2s ease, transform .2s ease; }
-.github-link:hover { color: var(--mint); border-color: var(--mint); transform: translateY(-1px); }
+.github-link { display: grid; width: 44px; height: 44px; place-items: center; color: #fff; border: 0; border-radius: 0; background: transparent; transition: opacity .18s ease; }
+.github-link:hover { color: #fff; opacity: .76; }
 .github-link:focus-visible, .text-button:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
-.github-link svg { width: 19px; height: 19px; fill: currentColor; }
+.github-link svg { width: 28px; height: 28px; fill: currentColor; }
 .intro { max-width: 720px; margin: 0 auto 34px; text-align: center; animation: rise-in .38s ease both; }
 .eyebrow { margin: 0 0 14px; color: var(--mint); font-size: 11px; font-weight: 760; letter-spacing: .15em; text-transform: uppercase; }
 .intro h1 { margin: 0; font-size: clamp(35px, 6vw, 56px); line-height: 1.02; letter-spacing: -.064em; font-weight: 730; }
